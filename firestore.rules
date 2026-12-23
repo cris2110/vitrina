@@ -1,0 +1,411 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'cristhiangbrl@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCurrency(code) {
+      return code in ['USD', 'MXN', 'COP', 'ARS', 'CLP', 'PEN'];
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['minimal', 'boutique', 'pastel', 'lujo_oscuro', 'colorido', 'artesanal'];
+    }
+
+    function isValidPlan(plan) {
+      return plan in ['free', 'pro', 'pro_plus'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['nuevo', 'confirmado', 'pagado', 'enviado', 'entregado', 'cancelado'];
+    }
+
+    function isValidReviewStatus(status) {
+      return status in ['pendiente', 'aprobada', 'oculta'];
+    }
+
+    function isValidTrackingSource(source) {
+      return source in ['instagram', 'tiktok', 'whatsapp', 'facebook', 'qr'];
+    }
+
+    function isValidStore(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$') &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 280)) &&
+             data.instagramHandle is string && data.instagramHandle.size() <= 40 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 20 &&
+             data.brandColorHex is string && data.brandColorHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             isValidTheme(data.themeId) &&
+             isValidCurrency(data.currencyCode) &&
+             data.deliveryOptions is list && data.deliveryOptions.size() >= 1 && data.deliveryOptions.size() <= 5 &&
+             data.deliveryOptions[0] is string &&
+             (!('deliveryFee' in data) || (data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 1000000)) &&
+             (!('paymentInfo' in data) || (data.paymentInfo is string && data.paymentInfo.size() <= 400)) &&
+             (!('businessHours' in data) || (data.businessHours is string && data.businessHours.size() <= 200)) &&
+             (!('policies' in data) || (data.policies is string && data.policies.size() <= 500)) &&
+             (!('reminderEnabled' in data) || data.reminderEnabled is bool) &&
+             (!('reminderIntervals' in data) || (data.reminderIntervals is list && data.reminderIntervals.size() <= 5)) &&
+             (!('quietStartHour' in data) || (data.quietStartHour is int && data.quietStartHour >= 0 && data.quietStartHour <= 23)) &&
+             (!('quietEndHour' in data) || (data.quietEndHour is int && data.quietEndHour >= 0 && data.quietEndHour <= 23)) &&
+             (!('monthlyAiImports' in data) || (data.monthlyAiImports is int && data.monthlyAiImports >= 0 && data.monthlyAiImports <= 10000)) &&
+             (!('aiImportMonth' in data) || (data.aiImportMonth is string && data.aiImportMonth.size() <= 10)) &&
+             (!('secondaryCurrencyCode' in data) || (data.secondaryCurrencyCode is string && (data.secondaryCurrencyCode == '' || isValidCurrency(data.secondaryCurrencyCode)))) &&
+             (!('exchangeRate' in data) || (data.exchangeRate is number && data.exchangeRate >= 0 && data.exchangeRate <= 1000000)) &&
+             (!('rateUpdatedAtMs' in data) || (data.rateUpdatedAtMs is int && data.rateUpdatedAtMs >= 0)) &&
+             (!('externalPaymentLink' in data) || (data.externalPaymentLink is string && data.externalPaymentLink.size() <= 300)) &&
+             data.vacationMode is bool &&
+             isValidPlan(data.plan) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             data.price is number && data.price >= 0 && data.price <= 100000000 &&
+             (!('compareAtPrice' in data) || (data.compareAtPrice is number && data.compareAtPrice >= 0 && data.compareAtPrice <= 100000000)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.variants is list && data.variants.size() <= 20 && (data.variants.size() == 0 || data.variants[0] is string) &&
+             (!('variantDetails' in data) || (data.variantDetails is list && data.variantDetails.size() <= 20 && (data.variantDetails.size() == 0 || data.variantDetails[0] is map))) &&
+             (!('wholesaleTiers' in data) || (data.wholesaleTiers is list && data.wholesaleTiers.size() <= 8 && (data.wholesaleTiers.size() == 0 || data.wholesaleTiers[0] is map))) &&
+             (!('flashPrice' in data) || (data.flashPrice is number && data.flashPrice >= 0 && data.flashPrice <= 100000000)) &&
+             (!('flashStartMs' in data) || (data.flashStartMs is int && data.flashStartMs >= 0)) &&
+             (!('flashEndMs' in data) || (data.flashEndMs is int && data.flashEndMs >= 0)) &&
+             data.photoRefs is list && data.photoRefs.size() <= 5 && (data.photoRefs.size() == 0 || data.photoRefs[0] is string) &&
+             data.featured is bool &&
+             data.outOfStock is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.orderNumber is string && data.orderNumber.size() >= 2 && data.orderNumber.size() <= 20 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80 &&
+             (!('buyerWhatsapp' in data) || (data.buyerWhatsapp is string && data.buyerWhatsapp.size() <= 25)) &&
+             data.deliveryMethod is string && data.deliveryMethod.size() >= 1 && data.deliveryMethod.size() <= 60 &&
+             (!('deliveryAddress' in data) || (data.deliveryAddress is string && data.deliveryAddress.size() <= 240)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+             data.whatsappConsent is bool && data.whatsappConsent == true &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+             (!('subtotalAmount' in data) || (data.subtotalAmount is number && data.subtotalAmount >= 0 && data.subtotalAmount <= 1000000000)) &&
+             (!('discountApplied' in data) || (data.discountApplied is number && data.discountApplied >= 0 && data.discountApplied <= 1000000000)) &&
+             (!('shippingZoneName' in data) || (data.shippingZoneName is string && data.shippingZoneName.size() <= 80)) &&
+             (!('shippingFee' in data) || (data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 1000000)) &&
+             data.total is number && data.total >= 0 && data.total <= 1000000000 &&
+             isValidCurrency(data.currencyCode) &&
+             (!('secondaryCurrencyCode' in data) || (data.secondaryCurrencyCode is string && (data.secondaryCurrencyCode == '' || isValidCurrency(data.secondaryCurrencyCode)))) &&
+             (!('exchangeRateUsed' in data) || (data.exchangeRateUsed is number && data.exchangeRateUsed >= 0 && data.exchangeRateUsed <= 1000000)) &&
+             (!('sourceChannel' in data) || (data.sourceChannel is string && data.sourceChannel.size() <= 40)) &&
+             (!('respondedAt' in data) || (data.respondedAt is timestamp && data.respondedAt <= request.time)) &&
+             isValidOrderStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /stores/{ownerId} {
+      allow get: if isOwner(ownerId) && isValidId(ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(ownerId) &&
+                       isValidId(ownerId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       (incoming().plan == 'free' || (isAdmin() && isValidPlan(incoming().plan))) &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'name', 'slug', 'instagramHandle', 'whatsappNumber',
+                         'brandColorHex', 'themeId', 'currencyCode', 'deliveryOptions',
+                         'vacationMode', 'plan', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'name', 'slug', 'description', 'instagramHandle', 'whatsappNumber',
+                         'brandColorHex', 'themeId', 'currencyCode', 'deliveryOptions', 'deliveryFee',
+                         'paymentInfo', 'businessHours', 'policies', 'vacationMode', 'plan',
+                         'reminderEnabled', 'reminderIntervals', 'quietStartHour', 'quietEndHour',
+                         'monthlyAiImports', 'aiImportMonth', 'secondaryCurrencyCode', 'exchangeRate',
+                         'rateUpdatedAtMs', 'externalPaymentLink',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStore(incoming());
+
+      allow update: if isOwner(ownerId) &&
+                       isValidId(ownerId) &&
+                       isValidStore(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (incoming().plan == existing().plan &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'slug', 'description', 'instagramHandle', 'whatsappNumber',
+                            'brandColorHex', 'themeId', 'currencyCode', 'deliveryOptions', 'deliveryFee',
+                            'paymentInfo', 'businessHours', 'policies', 'vacationMode',
+                            'reminderEnabled', 'reminderIntervals', 'quietStartHour', 'quietEndHour',
+                            'monthlyAiImports', 'aiImportMonth', 'secondaryCurrencyCode', 'exchangeRate',
+                            'rateUpdatedAtMs', 'externalPaymentLink',
+                            'updatedAt'
+                          ])) ||
+                         (isAdmin() &&
+                          isValidPlan(incoming().plan) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'slug', 'description', 'instagramHandle', 'whatsappNumber',
+                            'brandColorHex', 'themeId', 'currencyCode', 'deliveryOptions', 'deliveryFee',
+                            'paymentInfo', 'businessHours', 'policies', 'vacationMode',
+                            'reminderEnabled', 'reminderIntervals', 'quietStartHour', 'quietEndHour',
+                            'monthlyAiImports', 'aiImportMonth', 'secondaryCurrencyCode', 'exchangeRate',
+                            'rateUpdatedAtMs', 'externalPaymentLink',
+                            'plan', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isOwner(ownerId) && isValidId(ownerId);
+
+      match /products/{productId} {
+        allow get: if isOwner(ownerId) && isValidId(productId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(productId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'ownerId', 'name', 'price', 'category', 'tags', 'variants',
+                           'photoRefs', 'featured', 'outOfStock', 'sortOrder',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerId', 'name', 'description', 'price', 'compareAtPrice',
+                           'category', 'tags', 'variants', 'variantDetails', 'wholesaleTiers',
+                           'flashPrice', 'flashStartMs', 'flashEndMs',
+                           'photoRefs', 'featured', 'outOfStock', 'sortOrder',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidProduct(incoming());
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'price', 'compareAtPrice', 'category',
+                           'tags', 'variants', 'variantDetails', 'wholesaleTiers',
+                           'flashPrice', 'flashStartMs', 'flashEndMs',
+                           'photoRefs', 'featured', 'outOfStock', 'sortOrder', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(ownerId) && isValidId(productId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isOwner(ownerId) && isValidId(orderId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(orderId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().status == 'nuevo' &&
+                         incoming().keys().hasAll([
+                           'ownerId', 'orderNumber', 'buyerName', 'deliveryMethod',
+                           'whatsappConsent', 'items', 'total', 'currencyCode',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerId', 'orderNumber', 'buyerName', 'buyerWhatsapp',
+                           'deliveryMethod', 'deliveryAddress', 'notes', 'whatsappConsent',
+                           'items', 'subtotalAmount', 'discountApplied', 'shippingZoneName',
+                           'shippingFee', 'total', 'currencyCode', 'secondaryCurrencyCode',
+                           'exchangeRateUsed', 'sourceChannel', 'respondedAt',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOrder(incoming());
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(orderId) &&
+                         isValidOrder(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().orderNumber == existing().orderNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         !(existing().status in ['entregado', 'cancelado']) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'respondedAt', 'updatedAt']);
+
+        allow delete: if isOwner(ownerId) && isValidId(orderId);
+      }
+
+      // Fase A — Reseñas con fotos y token de un solo uso
+      match /reviews/{reviewId} {
+        allow get: if isOwner(ownerId) && isValidId(reviewId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(reviewId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().productId is string && incoming().productId.size() <= 128 &&
+                         incoming().orderId is string && incoming().orderId.size() <= 128 &&
+                         incoming().orderNumber is string && incoming().orderNumber.size() <= 20 &&
+                         incoming().token is string && incoming().token.size() >= 6 && incoming().token.size() <= 64 &&
+                         incoming().buyerName is string && incoming().buyerName.size() >= 1 && incoming().buyerName.size() <= 80 &&
+                         incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+                         (!('comment' in incoming()) || (incoming().comment is string && incoming().comment.size() <= 500)) &&
+                         incoming().photoRefs is list && incoming().photoRefs.size() <= 2 &&
+                         isValidReviewStatus(incoming().status) &&
+                         incoming().verifiedPurchase is bool &&
+                         incoming().tokenUsed is bool &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(reviewId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().token == existing().token &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidReviewStatus(incoming().status) &&
+                         incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+                         incoming().photoRefs is list && incoming().photoRefs.size() <= 2 &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'rating', 'comment', 'photoRefs', 'status', 'tokenUsed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(ownerId) && isValidId(reviewId);
+      }
+
+      // Fase A — Lista de espera de productos agotados
+      match /waitlist/{entryId} {
+        allow get: if isOwner(ownerId) && isValidId(entryId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(entryId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().productId is string && incoming().productId.size() >= 1 && incoming().productId.size() <= 128 &&
+                         incoming().productName is string && incoming().productName.size() <= 80 &&
+                         incoming().buyerName is string && incoming().buyerName.size() >= 1 && incoming().buyerName.size() <= 80 &&
+                         incoming().buyerWhatsapp is string && incoming().buyerWhatsapp.size() >= 7 && incoming().buyerWhatsapp.size() <= 25 &&
+                         incoming().consent is bool && incoming().consent == true &&
+                         incoming().notified is bool &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(entryId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().notified is bool &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['notified', 'updatedAt']);
+
+        allow delete: if isOwner(ownerId) && isValidId(entryId);
+      }
+
+      // Fase B — Zonas de envío
+      match /shippingZones/{zoneId} {
+        allow get: if isOwner(ownerId) && isValidId(zoneId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(zoneId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 60 &&
+                         incoming().fee is number && incoming().fee >= 0 && incoming().fee <= 1000000 &&
+                         (!('estimatedTime' in incoming()) || (incoming().estimatedTime is string && incoming().estimatedTime.size() <= 60)) &&
+                         incoming().active is bool &&
+                         incoming().sortOrder is int && incoming().sortOrder >= 0 && incoming().sortOrder <= 1000 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(zoneId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 60 &&
+                         incoming().fee is number && incoming().fee >= 0 && incoming().fee <= 1000000 &&
+                         incoming().active is bool;
+
+        allow delete: if isOwner(ownerId) && isValidId(zoneId);
+      }
+
+      // Fase B — Combos
+      match /combos/{comboId} {
+        allow get: if isOwner(ownerId) && isValidId(comboId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(comboId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 80 &&
+                         incoming().requiredQty is int && incoming().requiredQty >= 2 && incoming().requiredQty <= 100 &&
+                         incoming().comboPrice is number && incoming().comboPrice > 0 && incoming().comboPrice <= 100000000 &&
+                         incoming().productIds is list && incoming().productIds.size() <= 20 &&
+                         incoming().active is bool &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(comboId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 80 &&
+                         incoming().requiredQty is int && incoming().requiredQty >= 2 && incoming().requiredQty <= 100 &&
+                         incoming().comboPrice is number && incoming().comboPrice > 0 && incoming().comboPrice <= 100000000 &&
+                         incoming().active is bool;
+
+        allow delete: if isOwner(ownerId) && isValidId(comboId);
+      }
+
+      // Fase C — Enlaces rastreables por red social
+      match /trackingLinks/{linkId} {
+        allow get: if isOwner(ownerId) && isValidId(linkId);
+        allow list: if isOwner(ownerId);
+
+        allow create: if isOwner(ownerId) &&
+                         isValidId(linkId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().label is string && incoming().label.size() >= 2 && incoming().label.size() <= 60 &&
+                         isValidTrackingSource(incoming().source) &&
+                         incoming().clicks is int && incoming().clicks >= 0 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(ownerId) &&
+                         isValidId(linkId) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().clicks is int && incoming().clicks >= existing().clicks &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'clicks', 'updatedAt']);
+
+        allow delete: if isOwner(ownerId) && isValidId(linkId);
+      }
+    }
+  }
+}

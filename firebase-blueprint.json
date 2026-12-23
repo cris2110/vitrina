@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "Store": {
+      "title": "Store",
+      "description": "Perfil y configuración de la tienda del emprendedor en Vitrina.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del propietario autenticado con Google."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre comercial de la tienda."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Identificador corto para el enlace público /t/<slug>."
+        },
+        "description": {
+          "type": "string",
+          "description": "Descripción breve visible en la portada de la tienda."
+        },
+        "instagramHandle": {
+          "type": "string",
+          "description": "Usuario de Instagram sin o con @."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Número de WhatsApp con código de país (solo dígitos)."
+        },
+        "brandColorHex": {
+          "type": "string",
+          "description": "Color principal de la marca en formato #RRGGBB."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["minimal", "boutique", "pastel", "lujo_oscuro", "colorido", "artesanal"],
+          "description": "Tema visual seleccionado para la tienda pública."
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["USD", "MXN", "COP", "ARS", "CLP", "PEN"],
+          "description": "Moneda usada para mostrar precios."
+        },
+        "deliveryOptions": {
+          "type": "array",
+          "description": "Métodos de entrega habilitados (máximo 5)."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Costo fijo de envío opcional."
+        },
+        "paymentInfo": {
+          "type": "string",
+          "description": "Datos de pago informativos para el comprador."
+        },
+        "businessHours": {
+          "type": "string",
+          "description": "Horario de atención de la tienda."
+        },
+        "policies": {
+          "type": "string",
+          "description": "Políticas de cambios y garantías."
+        },
+        "vacationMode": {
+          "type": "boolean",
+          "description": "Si es true, pausa nuevos pedidos en la tienda."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro", "pro_plus"],
+          "description": "Plan activo del vendedor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "slug",
+        "instagramHandle",
+        "whatsappNumber",
+        "brandColorHex",
+        "themeId",
+        "currencyCode",
+        "deliveryOptions",
+        "vacationMode",
+        "plan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Producto del catálogo digital del vendedor.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del vendedor propietario."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre del producto."
+        },
+        "description": {
+          "type": "string",
+          "description": "Descripción corta del producto."
+        },
+        "price": {
+          "type": "number",
+          "description": "Precio actual del producto."
+        },
+        "compareAtPrice": {
+          "type": "number",
+          "description": "Precio anterior tachado para mostrar ofertas."
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoría principal del producto."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Etiquetas promocionales (máximo 5)."
+        },
+        "variants": {
+          "type": "array",
+          "description": "Nombres de variantes simples (talla, color, sabor, máximo 20)."
+        },
+        "variantDetails": {
+          "type": "array",
+          "description": "Detalles opcionales por variante: name, priceOverride, stock, outOfStock (máximo 20)."
+        },
+        "photoRefs": {
+          "type": "array",
+          "description": "Referencias locales o bundled a fotos del producto (máximo 5)."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Si se destaca en la portada de la tienda."
+        },
+        "outOfStock": {
+          "type": "boolean",
+          "description": "Si el producto está agotado."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Orden de aparición en el catálogo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "price",
+        "category",
+        "tags",
+        "variants",
+        "photoRefs",
+        "featured",
+        "outOfStock",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido registrado antes de abrir WhatsApp.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del vendedor propietario de la tienda."
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Código legible corto del pedido (ej. V-1042)."
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Nombre del comprador."
+        },
+        "buyerWhatsapp": {
+          "type": "string",
+          "description": "WhatsApp opcional del comprador."
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "description": "Método de entrega seleccionado."
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Dirección de envío opcional."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas adicionales del comprador."
+        },
+        "whatsappConsent": {
+          "type": "boolean",
+          "description": "Consentimiento del comprador para contacto por WhatsApp."
+        },
+        "items": {
+          "type": "array",
+          "description": "Lista de artículos incluidos en el pedido."
+        },
+        "total": {
+          "type": "number",
+          "description": "Monto total del pedido."
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["USD", "MXN", "COP", "ARS", "CLP", "PEN"],
+          "description": "Moneda del pedido."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["nuevo", "confirmado", "pagado", "enviado", "entregado", "cancelado"],
+          "description": "Estado actual del pedido."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderNumber",
+        "buyerName",
+        "deliveryMethod",
+        "whatsappConsent",
+        "items",
+        "total",
+        "currencyCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stores/{ownerId}": {
+      "schema": { "$ref": "Store" },
+      "description": "Perfil y configuración de la tienda del emprendedor autenticado."
+    },
+    "/stores/{ownerId}/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Productos pertenecientes a la tienda."
+    },
+    "/stores/{ownerId}/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Pedidos recibidos en la tienda."
+    }
+  }
+}

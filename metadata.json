@@ -1,0 +1,6 @@
+{
+  "name": "Vitrina",
+  "description": "Catálogo digital con pedidos por WhatsApp para emprendedores de Instagram.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
